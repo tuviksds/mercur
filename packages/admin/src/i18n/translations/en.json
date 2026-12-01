@@ -155,6 +155,16 @@
     "in": "In"
   },
   "app": {
+    "topbar": {
+      "version": "v{{version}}",
+      "feedback": {
+        "label": "Feedback",
+        "placeholder": "Type your feedback here...",
+        "submit": "Submit",
+        "successToast": "Thanks for your feedback",
+        "errorToast": "Your feedback could not be sent. Please try again."
+      }
+    },
     "search": {
       "label": "Search",
       "title": "Search",
@@ -876,6 +886,27 @@
         "error": {
           "header": "Failed to delete product"
         }
+      }
+    },
+    "inbox": {
+      "domain": "Inbox",
+      "subtitle": "Review products and updates submitted by stores.",
+      "fields": {
+        "store": "Store",
+        "type": "Type",
+        "changes": "Changes",
+        "submitted": "Submitted"
+      },
+      "types": {
+        "new_product": "New product",
+        "update": "Update",
+        "delete": "Deletion"
+      },
+      "changeCount_one": "{{count}} change",
+      "changeCount_other": "{{count}} changes",
+      "empty": {
+        "heading": "Inbox is empty",
+        "description": "There is nothing waiting for review."
       }
     }
   },
@@ -4362,6 +4393,7 @@
     },
     "bulkEdit": {
       "successToast": "{{count}} store(s) updated",
+      "errorToast": "Bulk update failed: {{message}}",
       "emptyHeading": "No stores selected",
       "emptyDescription": "Select stores from the list to edit them here."
     },

@@ -1,6 +1,6 @@
 {
   "name": "@mercurjs/storefront",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
@@ -11,12 +11,12 @@
   "dependencies": {
     "@headlessui/react": "^2.2.1",
     "@hookform/resolvers": "^3.10.0",
-    "@medusajs/icons": "2.22.0",
-    "@medusajs/medusa": "2.22.0",
-    "@medusajs/types": "2.22.0",
+    "@medusajs/icons": "2.22.3",
+    "@medusajs/medusa": "2.22.3",
+    "@medusajs/types": "2.22.3",
     "@medusajs/ui": "^4.0.33",
-    "@mercurjs/client": "2.4.0",
-    "@mercurjs/types": "2.4.0",
+    "@mercurjs/client": "2.4.1",
+    "@mercurjs/types": "2.4.1",
     "@stripe/react-stripe-js": "^3.7.0",
     "@stripe/stripe-js": "^7.1.0",
     "@talkjs/react": "^0.1.11",
@@ -34,12 +34,12 @@
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.88.0",
     "react-i18next": "^17.0.14",
-    "sanitize-html": "2.17.7",
+    "sanitize-html": "2.18.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^2.6.0",
     "talkjs": "^0.37.0",
     "uuid": "^11.0.5",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^3.2.3",
