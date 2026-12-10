@@ -381,7 +381,6 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                 pluginExtensions,
                 imageLimit,
                 imageFormats: pluginConfig.imageFormats ?? DEFAULT_IMAGE_FORMATS,
-                productImageAspectRatio,
             };
 
             return {

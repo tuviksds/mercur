@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 
 import { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -13,16 +13,18 @@ import { MediaSchema } from '../../../create/constants'
 import { EditProductMediaSchemaType, ProductCreateSchemaType } from '../../../create/types'
 
 type Media = z.infer<typeof MediaSchema>;
+type UploadError = { id: string; message: string };
 
 const SUPPORTED_FORMATS = Object.keys(config.imageFormats);
 
 const SUPPORTED_FORMATS_FILE_EXTENSIONS = Object.values(config.imageFormats).flat();
 
+export const ProductMediaValidationContext = createContext<((checking: boolean) => void) | null>(null);
+
 export const UploadMediaFormItem = ({
   form,
   append,
-  showHint = true,
-  onValidationChange
+  showHint = true
 }: {
   form:
     | UseFormReturn<ProductCreateSchemaType>
@@ -30,106 +32,105 @@ export const UploadMediaFormItem = ({
     | UseFormReturn<z.infer<typeof EditStoreSchema>>;
   append: (value: Media[]) => void;
   showHint?: boolean;
-  onValidationChange?: (checking: boolean) => void;
 }) => {
   const { t } = useTranslation();
+  const onValidationChange = useContext(ProductMediaValidationContext);
   const [isChecking, setIsChecking] = useState(false);
   const checking = useRef(false);
-  const [imageErrors, setImageErrors] = useState<string[]>([]);
+  const [imageErrors, setImageErrors] = useState<UploadError[]>([]);
 
-  const getFormatError = useCallback(
-    ({ file }: FileType) => SUPPORTED_FORMATS.includes(file.type) ? undefined :
+  const getFormatError = ({ file }: FileType) =>
+    SUPPORTED_FORMATS.includes(file.type) ? undefined :
       t('products.media.invalidFileType', {
         name: file.name,
         types: SUPPORTED_FORMATS_FILE_EXTENSIONS.join(', '),
-      }),
-    [t],
-  );
+      });
 
-  const getSizeError = useCallback(
-    ({ file }: FileType) => file.size <= config.imageLimit ? undefined :
+  const getSizeError = ({ file }: FileType) =>
+    file.size <= config.imageLimit ? undefined :
       t('products.media.fileTooLarge', {
         name: file.name,
         size: formatFileSize(config.imageLimit),
-      }),
-    [t],
-  );
+      });
 
-  const onUploaded = useCallback(
-    async (files: FileType[]) => {
-      if (checking.current || !files.length) {
+  const onUploaded = async (files: FileType[]) => {
+    if (checking.current || !files.length) {
+      files.forEach(file => URL.revokeObjectURL(file.url));
+      return;
+    }
+
+    form.clearErrors('media');
+    setImageErrors([]);
+    const aspectRatio = config.productImageAspectRatio;
+    if (!aspectRatio) {
+      const error = files.map(getFormatError).find(Boolean) ??
+        files.map(getSizeError).find(Boolean);
+      if (error) {
+        form.setError('media', { type: 'invalid_file', message: error });
         files.forEach(file => URL.revokeObjectURL(file.url));
-        return;
+      } else {
+        append(files.map(file => ({ ...file, isThumbnail: false })));
       }
+      return;
+    }
 
-      form.clearErrors('media');
-      setImageErrors([]);
-      const aspectRatio = config.productImageAspectRatio;
-      if (!aspectRatio) {
-        const error = files.map(getFormatError).find(Boolean) ??
-          files.map(getSizeError).find(Boolean);
-        if (error) {
-          form.setError('media', { type: 'invalid_file', message: error });
-          files.forEach(file => URL.revokeObjectURL(file.url));
-        } else {
-          append(files.map(file => ({ ...file, isThumbnail: false })));
+    checking.current = true;
+    setIsChecking(true);
+    onValidationChange?.(true);
+    const accepted: Media[] = [];
+    const errors: UploadError[] = [];
+    try {
+      for (const file of files) {
+        const basicError = getFormatError(file) ?? getSizeError(file);
+        if (basicError) {
+          errors.push({ id: file.id, message: basicError });
+          URL.revokeObjectURL(file.url);
+          continue;
         }
-        return;
-      }
-
-      checking.current = true;
-      setIsChecking(true);
-      onValidationChange?.(true);
-      const accepted: Media[] = [];
-      const errors: string[] = [];
-      try {
-        for (const file of files) {
-          const basicError = getFormatError(file) ?? getSizeError(file);
-          if (basicError) {
-            errors.push(basicError);
-            URL.revokeObjectURL(file.url);
-            continue;
-          }
-          const name = file.file.name;
-          let image: ImageBitmap;
-          try {
-            image = await createImageBitmap(file.file);
-          } catch {
-            errors.push(t('products.media.unreadableImage', {
+        const name = file.file.name;
+        let image: ImageBitmap;
+        try {
+          image = await createImageBitmap(file.file);
+        } catch {
+          errors.push({
+            id: file.id,
+            message: t('products.media.unreadableImage', {
               defaultValue: 'Could not open {{name}} as an image.',
               name,
-            }));
-            URL.revokeObjectURL(file.url);
-            continue;
-          }
+            }),
+          });
+          URL.revokeObjectURL(file.url);
+          continue;
+        }
 
-          const matchesRatio = image.width * aspectRatio.height === image.height * aspectRatio.width;
-          image.close();
-          if (matchesRatio) {
-            accepted.push({ ...file, isThumbnail: false });
-          } else {
-            errors.push(t('products.media.invalidAspectRatio', {
+        const matchesRatio = image.width * aspectRatio.height === image.height * aspectRatio.width;
+        image.close();
+        if (matchesRatio) {
+          accepted.push({ ...file, isThumbnail: false });
+        } else {
+          errors.push({
+            id: file.id,
+            message: t('products.media.invalidAspectRatio', {
               defaultValue: '{{name}} must have a {{width}}:{{height}} aspect ratio.',
               name,
               width: aspectRatio.width,
               height: aspectRatio.height,
-            }));
-            URL.revokeObjectURL(file.url);
-          }
+            }),
+          });
+          URL.revokeObjectURL(file.url);
         }
-
-        if (accepted.length) {
-          append(accepted);
-        }
-        setImageErrors(errors);
-      } finally {
-        checking.current = false;
-        setIsChecking(false);
-        onValidationChange?.(false);
       }
-    },
-    [form, append, getFormatError, getSizeError, onValidationChange, t]
-  );
+
+      if (accepted.length) {
+        append(accepted);
+      }
+      setImageErrors(errors);
+    } finally {
+      checking.current = false;
+      setIsChecking(false);
+      onValidationChange?.(false);
+    }
+  };
 
   return (
     <Form.Field
@@ -155,9 +156,9 @@ export const UploadMediaFormItem = ({
               </Form.Control>
               <Form.ErrorMessage />
               {imageErrors.length > 0 && (
-                <p role="alert" className="text-ui-fg-error break-words whitespace-pre-line text-sm">
-                  {imageErrors.join('\n')}
-                </p>
+                <ul role="alert" className="text-ui-fg-error break-words text-sm">
+                  {imageErrors.map(({ id, message }) => <li key={id}>{message}</li>)}
+                </ul>
               )}
             </div>
           </Form.Item>

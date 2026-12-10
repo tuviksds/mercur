@@ -45,7 +45,7 @@ const dropAnimationConfig: DropAnimation = {
   }),
 }
 
-export const ProductCreateMediaSection = ({ onValidationChange }: { onValidationChange?: (checking: boolean) => void }) => {
+export const ProductCreateMediaSection = () => {
   const form = useTabbedForm<ProductCreateSchemaType>()
 
   const { fields, append, remove } = useFieldArray({
@@ -117,7 +117,7 @@ export const ProductCreateMediaSection = ({ onValidationChange }: { onValidation
 
   return (
     <div id="media" className="flex flex-col gap-y-2" data-testid="product-create-media-section">
-      <UploadMediaFormItem form={form} append={append} showHint={false} onValidationChange={onValidationChange} />
+      <UploadMediaFormItem form={form} append={append} showHint={false} />
       <DndContext
         sensors={sensors}
         onDragEnd={handleDragEnd}

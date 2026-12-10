@@ -23,6 +23,7 @@ import {
   ProductCreateSchema,
 } from "../../constants"
 import { ProductCreateSchemaType } from "../../types"
+import { ProductMediaValidationContext } from "../../../common/components/upload-media-form-item"
 import {
   normalizeProductFormValues,
   seedVariantAdditionalData,
@@ -223,7 +224,7 @@ export const ProductCreateForm = ({
 
   const defaultTabs = useMemo(
     () => [
-      <ProductCreateDetailsForm key="details" onMediaValidationChange={setIsCheckingMedia} />,
+      <ProductCreateDetailsForm key="details" />,
       <ProductCreateOrganizeForm key="organize" />,
       <ProductCreateAttributesForm key="attributes" />,
       <ProductCreateVariantsForm key="variants" />,
@@ -234,67 +235,69 @@ export const ProductCreateForm = ({
   const hasCustomChildren = Children.count(children) > 0
 
   return (
-    <TabbedForm
-      model="product"
-      zone="create"
-      form={form}
-      transformTabs={transformTabs}
-      onSubmit={handleSubmit}
-      isLoading={isPending || isCheckingMedia}
-      footer={({ isLastTab, onNext, isLoading }) => (
-        <div
-          className="flex items-center justify-end gap-x-2"
-          data-testid="product-create-form-footer-actions"
-        >
-          <RouteFocusModal.Close asChild>
+    <ProductMediaValidationContext.Provider value={setIsCheckingMedia}>
+      <TabbedForm
+        model="product"
+        zone="create"
+        form={form}
+        transformTabs={transformTabs}
+        onSubmit={handleSubmit}
+        isLoading={isPending || isCheckingMedia}
+        footer={({ isLastTab, onNext, isLoading }) => (
+          <div
+            className="flex items-center justify-end gap-x-2"
+            data-testid="product-create-form-footer-actions"
+          >
+            <RouteFocusModal.Close asChild>
+              <Button
+                variant="secondary"
+                size="small"
+                data-testid="product-create-form-cancel-button"
+              >
+                {t("actions.cancel")}
+              </Button>
+            </RouteFocusModal.Close>
             <Button
               variant="secondary"
               size="small"
-              data-testid="product-create-form-cancel-button"
-            >
-              {t("actions.cancel")}
-            </Button>
-          </RouteFocusModal.Close>
-          <Button
-            variant="secondary"
-            size="small"
-            type="button"
-            onClick={handleSaveAsDraft}
-            isLoading={isLoading}
-            className="whitespace-nowrap"
-            data-testid="product-create-form-save-draft-button"
-          >
-            {t("actions.saveAsDraft")}
-          </Button>
-          {isLastTab ? (
-            <Button
-              data-name="publish-button"
-              key="submit-button"
-              type="submit"
-              variant="primary"
-              size="small"
-              isLoading={isLoading}
-              data-testid="product-create-form-publish-button"
-            >
-              {t("actions.publish")}
-            </Button>
-          ) : (
-            <Button
-              key="next-button"
               type="button"
-              variant="primary"
-              size="small"
-              onClick={() => onNext()}
-              disabled={isCheckingMedia}
-              data-testid="product-create-form-continue-button"
+              onClick={handleSaveAsDraft}
+              isLoading={isLoading}
+              className="whitespace-nowrap"
+              data-testid="product-create-form-save-draft-button"
             >
-              {t("actions.continue")}
+              {t("actions.saveAsDraft")}
             </Button>
-          )}
-        </div>
-      )}
-    >
-      {hasCustomChildren ? children : defaultTabs}
-    </TabbedForm>
+            {isLastTab ? (
+              <Button
+                data-name="publish-button"
+                key="submit-button"
+                type="submit"
+                variant="primary"
+                size="small"
+                isLoading={isLoading}
+                data-testid="product-create-form-publish-button"
+              >
+                {t("actions.publish")}
+              </Button>
+            ) : (
+              <Button
+                key="next-button"
+                type="button"
+                variant="primary"
+                size="small"
+                onClick={() => onNext()}
+                disabled={isCheckingMedia}
+                data-testid="product-create-form-continue-button"
+              >
+                {t("actions.continue")}
+              </Button>
+            )}
+          </div>
+        )}
+      >
+        {hasCustomChildren ? children : defaultTabs}
+      </TabbedForm>
+    </ProductMediaValidationContext.Provider>
   )
 }
