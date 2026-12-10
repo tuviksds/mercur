@@ -95,6 +95,7 @@ All configuration lives in the panel app's Vite config. There is no separate `me
 | `enableSellerRegistration` | `boolean` | Enable the public seller registration flow (vendor portal) |
 | `imageLimit` | `number` | Max upload size for images in bytes (default: 2 MB) |
 | `imageFormats` | `Record<string, string[]>` | Allowed MIME types for product media uploads in the Vendor portal, mapped to the extensions displayed in validation errors. Defaults to JPEG, PNG, WebP, HEIC and SVG. Admin product forms retain their built-in formats, including GIF. |
+| `productImageAspectRatio` | `{ width: number; height: number }` | Optional exact ratio for new product images in Vendor product forms. Use positive integers for both sides. When set, the uploader checks each file for type, size, and the displayed aspect ratio before upload and keeps the valid files from a mixed selection. Use `products.media.uploadImagesHint` in panel translations to explain the configured ratio. |
 
 ## Widgets
 

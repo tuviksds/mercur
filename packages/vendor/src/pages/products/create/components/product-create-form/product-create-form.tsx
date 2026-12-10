@@ -5,7 +5,7 @@ import {
 } from "@mercurjs/dashboard-shared"
 import { MercurFeatureFlags } from "@mercurjs/types"
 import { Button, toast } from "@medusajs/ui"
-import { ReactNode, useCallback, useEffect, useMemo, Children } from "react"
+import { ReactNode, useCallback, useEffect, useMemo, useState, Children } from "react"
 import { useForm, DeepPartial } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -105,6 +105,7 @@ export const ProductCreateForm = ({
   })
 
   const { mutateAsync, isPending } = useCreateProduct()
+  const [isCheckingMedia, setIsCheckingMedia] = useState(false)
 
   const { feature_flags } = useFeatureFlags()
   const productRequestEnabled =
@@ -203,10 +204,14 @@ export const ProductCreateForm = ({
   }
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    await submitProduct(values, false)
+    if (!isCheckingMedia) {
+      await submitProduct(values, false)
+    }
   })
 
   const handleSaveAsDraft = async () => {
+    if (isCheckingMedia) return
+
     // Drafts only require a title; bypass the full schema so users can save
     // incomplete products without filling category, attributes, etc.
     const titleValid = await form.trigger("title")
@@ -218,7 +223,7 @@ export const ProductCreateForm = ({
 
   const defaultTabs = useMemo(
     () => [
-      <ProductCreateDetailsForm key="details" />,
+      <ProductCreateDetailsForm key="details" onMediaValidationChange={setIsCheckingMedia} />,
       <ProductCreateOrganizeForm key="organize" />,
       <ProductCreateAttributesForm key="attributes" />,
       <ProductCreateVariantsForm key="variants" />,
@@ -235,7 +240,7 @@ export const ProductCreateForm = ({
       form={form}
       transformTabs={transformTabs}
       onSubmit={handleSubmit}
-      isLoading={isPending}
+      isLoading={isPending || isCheckingMedia}
       footer={({ isLastTab, onNext, isLoading }) => (
         <div
           className="flex items-center justify-end gap-x-2"
@@ -280,6 +285,7 @@ export const ProductCreateForm = ({
               variant="primary"
               size="small"
               onClick={() => onNext()}
+              disabled={isCheckingMedia}
               data-testid="product-create-form-continue-button"
             >
               {t("actions.continue")}

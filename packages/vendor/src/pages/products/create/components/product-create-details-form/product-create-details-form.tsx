@@ -12,7 +12,7 @@ import { ProductCreateSchemaType } from "../../types"
 import { ProductCreateGeneralSection } from "./components/product-create-details-general-section"
 import { ProductCreateMediaSection } from "./components/product-create-details-media-section"
 
-const Root = () => {
+const Root = ({ onMediaValidationChange }: { onMediaValidationChange?: (checking: boolean) => void }) => {
   const form = useTabbedForm<ProductCreateSchemaType>()
 
   return (
@@ -37,7 +37,7 @@ const Root = () => {
             id="media"
             control={form.control}
           >
-            <ProductCreateMediaSection />
+            <ProductCreateMediaSection onValidationChange={onMediaValidationChange} />
           </ExtendableFormField>
           <FormExtensionZone
             model="product"

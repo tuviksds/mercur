@@ -57,6 +57,8 @@ export interface MercurConfig {
     imageLimit?: number;
     /** Vendor product media MIME types and error extensions; Admin keeps its built-in formats. */
     imageFormats?: Record<string, string[]>;
+    /** Optional aspect ratio for new images in Vendor product forms, after orientation. */
+    productImageAspectRatio?: { width: number; height: number };
 }
 
 export interface BuiltMercurConfig extends MercurConfig {

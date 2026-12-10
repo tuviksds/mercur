@@ -362,6 +362,14 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
             const srcDir = path.join(root, "src");
             const backendUrl = pluginConfig.backendUrl ?? "http://localhost:9000";
             const imageLimit = pluginConfig.imageLimit ?? 2 * 1024 * 1024;
+            const { productImageAspectRatio } = pluginConfig;
+            if (
+                productImageAspectRatio &&
+                [productImageAspectRatio.width, productImageAspectRatio.height]
+                    .some((side) => !Number.isSafeInteger(side) || side < 1)
+            ) {
+                throw new Error("productImageAspectRatio requires positive integer width and height");
+            }
 
             config = {
                 ...pluginConfig,
@@ -373,6 +381,7 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                 pluginExtensions,
                 imageLimit,
                 imageFormats: pluginConfig.imageFormats ?? DEFAULT_IMAGE_FORMATS,
+                productImageAspectRatio,
             };
 
             return {

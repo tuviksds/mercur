@@ -107,8 +107,11 @@ export const EditProductMediaForm = ({ product }: ProductMediaViewProps) => {
   }
 
   const { mutateAsync, isPending } = useUpdateProduct(product.id!)
+  const [isCheckingMedia, setIsCheckingMedia] = useState(false)
 
   const handleSubmit = form.handleSubmit(async ({ media }) => {
+    if (isCheckingMedia) return
+
     const filesToUpload = media
       .map((m, i) => ({ file: m.file, index: i }))
       .filter((m) => !!m.file)
@@ -271,7 +274,7 @@ export const EditProductMediaForm = ({ product }: ProductMediaViewProps) => {
               </div>
             </DndContext>
             <div className="bg-ui-bg-base overflow-auto border-b px-6 py-4 lg:border-b-0 lg:border-l">
-              <UploadMediaFormItem form={form} append={append} />
+              <UploadMediaFormItem form={form} append={append} onValidationChange={setIsCheckingMedia} />
             </div>
           </div>
         </RouteFocusModal.Body>
@@ -307,7 +310,7 @@ export const EditProductMediaForm = ({ product }: ProductMediaViewProps) => {
                 {t("actions.cancel")}
               </Button>
             </RouteFocusModal.Close>
-            <Button size="small" type="submit" isLoading={isPending}>
+            <Button size="small" type="submit" isLoading={isPending || isCheckingMedia}>
               {t("actions.save")}
             </Button>
           </div>
