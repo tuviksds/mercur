@@ -110,7 +110,9 @@ export const UploadMediaFormItem = ({
           continue;
         }
 
-        const matchesRatio = image.width * aspectRatio.height === image.height * aspectRatio.width;
+        const matchesRatio =
+          BigInt(image.width) * BigInt(aspectRatio.height) ===
+          BigInt(image.height) * BigInt(aspectRatio.width);
         image.close();
         if (matchesRatio) {
           accepted.push({ ...file, isThumbnail: false });
