@@ -2709,6 +2709,12 @@
             "fileTooLarge": {
               "type": "string"
             },
+            "invalidAspectRatio": {
+              "type": "string"
+            },
+            "unreadableImage": {
+              "type": "string"
+            },
             "failedToUpload": {
               "type": "string"
             },
@@ -2797,6 +2803,8 @@
             "uploadImagesHint",
             "invalidFileType",
             "fileTooLarge",
+            "invalidAspectRatio",
+            "unreadableImage",
             "failedToUpload",
             "deleteWarning_one",
             "deleteWarning_other",

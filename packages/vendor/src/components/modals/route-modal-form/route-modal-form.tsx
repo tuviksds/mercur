@@ -8,12 +8,14 @@ import { Form } from "../../common/form"
 type RouteModalFormProps<TFieldValues extends FieldValues> = PropsWithChildren<{
   form: UseFormReturn<TFieldValues>
   blockSearchParams?: boolean
+  hasPendingChanges?: boolean
   onClose?: (isSubmitSuccessful: boolean) => void
 }>
 
 export const RouteModalForm = <TFieldValues extends FieldValues = any>({
   form,
   blockSearchParams: blockSearch = false,
+  hasPendingChanges = false,
   children,
   onClose,
 }: RouteModalFormProps<TFieldValues>) => {
@@ -22,6 +24,8 @@ export const RouteModalForm = <TFieldValues extends FieldValues = any>({
   const {
     formState: { isDirty },
   } = form
+
+  const hasUnsavedChanges = isDirty || hasPendingChanges
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     // Check both nextLocation and currentLocation state for successful submission
@@ -40,7 +44,7 @@ export const RouteModalForm = <TFieldValues extends FieldValues = any>({
     const isSearchChanged = currentLocation.search !== nextLocation.search
 
     if (blockSearch) {
-      const shouldBlock = isDirty && (isPathChanged || isSearchChanged)
+      const shouldBlock = hasUnsavedChanges && (isPathChanged || isSearchChanged)
 
       if (isPathChanged) {
         onClose?.(isSubmitSuccessful)
@@ -49,7 +53,7 @@ export const RouteModalForm = <TFieldValues extends FieldValues = any>({
       return shouldBlock
     }
 
-    const shouldBlock = isDirty && isPathChanged
+    const shouldBlock = hasUnsavedChanges && isPathChanged
 
     if (isPathChanged) {
       onClose?.(isSubmitSuccessful)

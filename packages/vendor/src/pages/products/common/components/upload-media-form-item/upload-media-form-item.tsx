@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +37,13 @@ export const UploadMediaFormItem = ({
   const onValidationChange = useContext(ProductMediaValidationContext);
   const [isChecking, setIsChecking] = useState(false);
   const checking = useRef(false);
+  const mounted = useRef(true);
   const [imageErrors, setImageErrors] = useState<UploadError[]>([]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const getFormatError = ({ file }: FileType) =>
     SUPPORTED_FORMATS.includes(file.type) ? undefined :
@@ -81,6 +87,8 @@ export const UploadMediaFormItem = ({
     const errors: UploadError[] = [];
     try {
       for (const file of files) {
+        if (!mounted.current) break;
+
         const basicError = getFormatError(file) ?? getSizeError(file);
         if (basicError) {
           errors.push({ id: file.id, message: basicError });
@@ -95,7 +103,6 @@ export const UploadMediaFormItem = ({
           errors.push({
             id: file.id,
             message: t('products.media.unreadableImage', {
-              defaultValue: 'Could not open {{name}} as an image.',
               name,
             }),
           });
@@ -111,7 +118,6 @@ export const UploadMediaFormItem = ({
           errors.push({
             id: file.id,
             message: t('products.media.invalidAspectRatio', {
-              defaultValue: '{{name}} must have a {{width}}:{{height}} aspect ratio.',
               name,
               width: aspectRatio.width,
               height: aspectRatio.height,
@@ -121,13 +127,17 @@ export const UploadMediaFormItem = ({
         }
       }
 
+      if (!mounted.current) {
+        files.forEach(file => URL.revokeObjectURL(file.url));
+        return;
+      }
       if (accepted.length) {
         append(accepted);
       }
       setImageErrors(errors);
     } finally {
       checking.current = false;
-      setIsChecking(false);
+      if (mounted.current) setIsChecking(false);
       onValidationChange?.(false);
     }
   };
@@ -156,7 +166,7 @@ export const UploadMediaFormItem = ({
               </Form.Control>
               <Form.ErrorMessage />
               {imageErrors.length > 0 && (
-                <ul role="alert" className="text-ui-fg-error break-words text-sm">
+                <ul role="alert" className="text-ui-fg-error break-words txt-compact-small">
                   {imageErrors.map(({ id, message }) => <li key={id}>{message}</li>)}
                 </ul>
               )}

@@ -243,6 +243,7 @@ export const ProductCreateForm = ({
         transformTabs={transformTabs}
         onSubmit={handleSubmit}
         isLoading={isPending || isCheckingMedia}
+        isValidating={isCheckingMedia}
         footer={({ isLastTab, onNext, isLoading }) => (
           <div
             className="flex items-center justify-end gap-x-2"

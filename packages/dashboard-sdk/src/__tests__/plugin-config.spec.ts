@@ -45,6 +45,11 @@ test("the host can set a product image aspect ratio", async () => {
   })
 })
 
+test("the host cannot configure a zero-width product image aspect ratio", async () => {
+  await expect(dashboardConfig({ productImageAspectRatio: { width: 0, height: 5 } }))
+    .rejects.toThrow("productImageAspectRatio requires positive integer width and height")
+})
+
 test("the host selects MIME types and their displayed extensions together", async () => {
   expect((await dashboardConfig({ imageFormats: { "image/png": [".png"] } })).imageFormats).toEqual({
     "image/png": [".png"],

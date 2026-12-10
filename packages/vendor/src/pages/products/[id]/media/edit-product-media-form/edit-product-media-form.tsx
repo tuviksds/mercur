@@ -219,7 +219,7 @@ export const EditProductMediaForm = ({ product }: ProductMediaViewProps) => {
   const selectionCount = Object.keys(selection).length
 
   return (
-    <RouteFocusModal.Form blockSearchParams form={form}>
+    <RouteFocusModal.Form blockSearchParams form={form} hasPendingChanges={isCheckingMedia}>
       <KeyboundForm
         className="flex size-full flex-col overflow-hidden"
         onSubmit={handleSubmit}
