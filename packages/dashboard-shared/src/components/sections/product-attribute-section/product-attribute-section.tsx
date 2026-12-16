@@ -3,6 +3,7 @@ import { Container, Heading } from "@medusajs/ui";
 import { ProductAttributeDTO } from "@mercurjs/types";
 import { useTranslation } from "react-i18next";
 
+import { useCan, usePermissions } from "../../../permissions";
 import { ActionMenu } from "../../common/action-menu";
 import { DisplayExtensionZone } from "../../../extensions";
 import { AttributeGroup } from "../attribute-group";
@@ -34,6 +35,8 @@ export const ProductAttributeSection = ({
 }: ProductAttributeSectionProps) => {
   const { t } = useTranslation();
 
+  const { isLoading: permissionsLoading } = usePermissions();
+  const canEditDefinitions = useCan("product_attributes", "edit") && !permissionsLoading;
   const attributes = product.attributes ?? [];
   const attachedIds = new Set(attributes.map((a) => a.id));
 
@@ -70,12 +73,12 @@ export const ProductAttributeSection = ({
                   permission: "products:edit" as const,
                   icon: <Plus />,
                 },
-                {
+                ...(canEditDefinitions ? [{
                   label: t("products.create.attributes.createNew"),
                   to: createNewHref,
                   permission: "products:edit" as const,
                   icon: <PencilSquare />,
-                },
+                }] : []),
               ],
             },
           ]}

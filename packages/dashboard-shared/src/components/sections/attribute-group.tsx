@@ -1,13 +1,14 @@
 import { InformationCircleSolid, PencilSquare, Trash } from "@medusajs/icons";
 import { Badge, Text, Tooltip, usePrompt } from "@medusajs/ui";
-import { ProductAttributeDTO } from "@mercurjs/types";
+import { ProductAttributeDTO, WrappedProductAttributeDTO } from "@mercurjs/types";
 import { useTranslation } from "react-i18next";
 
+import { useCan, usePermissions } from "../../permissions";
 import { ActionMenu } from "../common/action-menu";
 import { IconAvatar } from "../common/icon-avatar";
 
 type AttributeActionsProps = {
-  attribute: ProductAttributeDTO;
+  attribute: ProductAttributeDTO & Pick<WrappedProductAttributeDTO, "is_scoped">;
   editHref: string;
   onDelete: (attribute: ProductAttributeDTO) => Promise<void>;
 };
@@ -19,6 +20,8 @@ const AttributeActions = ({
 }: AttributeActionsProps) => {
   const { t } = useTranslation();
   const prompt = usePrompt();
+  const { isLoading: permissionsLoading } = usePermissions();
+  const canEditDefinitions = useCan("product_attributes", "edit") && !permissionsLoading;
 
   const handleDelete = async () => {
     const res = await prompt({
@@ -50,7 +53,7 @@ const AttributeActions = ({
             },
           ],
         },
-        ...(attribute.is_required
+        ...(attribute.is_required || (attribute.is_scoped && !canEditDefinitions)
           ? []
           : [
               {

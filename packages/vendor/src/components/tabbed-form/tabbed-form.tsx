@@ -79,6 +79,7 @@ type TabbedFormProps<T extends FieldValues> = {
   onSubmit: (e?: React.BaseSyntheticEvent) => void
   children: ReactNode
   isLoading?: boolean
+  isValidating?: boolean
   footer?: (props: FooterRenderProps) => ReactNode
   transformTabs?: (tabs: TabDefinition<T>[]) => TabDefinition<T>[]
   // Anchors this wizard's tabs to a custom-fields registry model + zone. Read at
@@ -92,6 +93,7 @@ function Root<T extends FieldValues>({
   onSubmit,
   children,
   isLoading,
+  isValidating = false,
   footer,
   transformTabs,
 }: TabbedFormProps<T>) {
@@ -126,7 +128,7 @@ function Root<T extends FieldValues>({
 
   return (
     <TabbedFormContext.Provider value={form}>
-      <RouteFocusModal.Form form={form}>
+      <RouteFocusModal.Form form={form} hasPendingChanges={isValidating}>
         <KeyboundForm
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -140,8 +142,11 @@ function Root<T extends FieldValues>({
               e.preventDefault()
 
               if (e.metaKey || e.ctrlKey) {
+                if (isValidating) {
+                  e.stopPropagation()
+                  return
+                }
                 if (!isLastTab) {
-                  e.preventDefault()
                   e.stopPropagation()
                   onNext()
 
@@ -157,7 +162,9 @@ function Root<T extends FieldValues>({
         >
           <ProgressTabs
             value={activeTabId}
-            onValueChange={onTabChange}
+            onValueChange={(value) => {
+              if (!isValidating) void onTabChange(value)
+            }}
             className="flex h-full flex-col overflow-hidden"
           >
             <RouteFocusModal.Header>
@@ -168,6 +175,7 @@ function Root<T extends FieldValues>({
                       key={tab.id}
                       status={tabState[tab.id] ?? "not-started"}
                       value={tab.id}
+                      disabled={isValidating && tab.id !== activeTabId}
                       className="max-w-[200px] truncate"
                     >
                       {tab.label ?? t(tab.labelKey)}

@@ -56,6 +56,19 @@ test("unconfigured uploads retain the built-in image formats", async () => {
   })
 })
 
+test("the host can set a product image aspect ratio", async () => {
+  expect((await dashboardConfig()).productImageAspectRatio).toBeUndefined()
+  expect((await dashboardConfig({ productImageAspectRatio: { width: 4, height: 5 } })).productImageAspectRatio).toEqual({
+    width: 4,
+    height: 5,
+  })
+})
+
+test("the host cannot configure a zero-width product image aspect ratio", async () => {
+  await expect(dashboardConfig({ productImageAspectRatio: { width: 0, height: 5 } }))
+    .rejects.toThrow("productImageAspectRatio requires positive integer width and height")
+})
+
 test("the host selects MIME types and their displayed extensions together", async () => {
   expect((await dashboardConfig({ imageFormats: { "image/png": [".png"] } })).imageFormats).toEqual({
     "image/png": [".png"],

@@ -618,6 +618,14 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                     (telemetryEnabled && !envTelemetryDisabled),
                 version: pluginConfig.topbar?.version ?? true,
             };
+            const { productImageAspectRatio } = pluginConfig;
+            if (
+                productImageAspectRatio &&
+                [productImageAspectRatio.width, productImageAspectRatio.height]
+                    .some((side) => !Number.isSafeInteger(side) || side < 1)
+            ) {
+                throw new Error("productImageAspectRatio requires positive integer width and height");
+            }
 
             config = {
                 ...pluginConfig,

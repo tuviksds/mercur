@@ -71,6 +71,8 @@ export interface MercurConfig {
          */
         version?: boolean
     }
+    /** Optional aspect ratio for new images in Vendor product forms, after orientation. */
+    productImageAspectRatio?: { width: number; height: number };
 }
 
 export interface BuiltMercurConfig extends MercurConfig {
