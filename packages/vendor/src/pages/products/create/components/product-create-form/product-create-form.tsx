@@ -5,7 +5,7 @@ import {
 } from "@mercurjs/dashboard-shared"
 import { MercurFeatureFlags } from "@mercurjs/types"
 import { Button, toast } from "@medusajs/ui"
-import { ReactNode, useCallback, useEffect, useMemo, Children } from "react"
+import { ReactNode, useCallback, useEffect, useMemo, useState, Children } from "react"
 import { useForm, DeepPartial } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -23,6 +23,7 @@ import {
   ProductCreateSchema,
 } from "../../constants"
 import { ProductCreateSchemaType } from "../../types"
+import { ProductMediaValidationContext } from "../../../common/components/upload-media-form-item"
 import {
   normalizeProductFormValues,
   seedVariantAdditionalData,
@@ -105,6 +106,7 @@ export const ProductCreateForm = ({
   })
 
   const { mutateAsync, isPending } = useCreateProduct()
+  const [isCheckingMedia, setIsCheckingMedia] = useState(false)
 
   const { feature_flags } = useFeatureFlags()
   const productRequestEnabled =
@@ -203,10 +205,14 @@ export const ProductCreateForm = ({
   }
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    await submitProduct(values, false)
+    if (!isCheckingMedia) {
+      await submitProduct(values, false)
+    }
   })
 
   const handleSaveAsDraft = async () => {
+    if (isCheckingMedia) return
+
     // Drafts only require a title; bypass the full schema so users can save
     // incomplete products without filling category, attributes, etc.
     const titleValid = await form.trigger("title")
@@ -229,66 +235,70 @@ export const ProductCreateForm = ({
   const hasCustomChildren = Children.count(children) > 0
 
   return (
-    <TabbedForm
-      model="product"
-      zone="create"
-      form={form}
-      transformTabs={transformTabs}
-      onSubmit={handleSubmit}
-      isLoading={isPending}
-      footer={({ isLastTab, onNext, isLoading }) => (
-        <div
-          className="flex items-center justify-end gap-x-2"
-          data-testid="product-create-form-footer-actions"
-        >
-          <RouteFocusModal.Close asChild>
+    <ProductMediaValidationContext.Provider value={setIsCheckingMedia}>
+      <TabbedForm
+        model="product"
+        zone="create"
+        form={form}
+        transformTabs={transformTabs}
+        onSubmit={handleSubmit}
+        isLoading={isPending || isCheckingMedia}
+        isValidating={isCheckingMedia}
+        footer={({ isLastTab, onNext, isLoading }) => (
+          <div
+            className="flex items-center justify-end gap-x-2"
+            data-testid="product-create-form-footer-actions"
+          >
+            <RouteFocusModal.Close asChild>
+              <Button
+                variant="secondary"
+                size="small"
+                data-testid="product-create-form-cancel-button"
+              >
+                {t("actions.cancel")}
+              </Button>
+            </RouteFocusModal.Close>
             <Button
               variant="secondary"
               size="small"
-              data-testid="product-create-form-cancel-button"
-            >
-              {t("actions.cancel")}
-            </Button>
-          </RouteFocusModal.Close>
-          <Button
-            variant="secondary"
-            size="small"
-            type="button"
-            onClick={handleSaveAsDraft}
-            isLoading={isLoading}
-            className="whitespace-nowrap"
-            data-testid="product-create-form-save-draft-button"
-          >
-            {t("actions.saveAsDraft")}
-          </Button>
-          {isLastTab ? (
-            <Button
-              data-name="publish-button"
-              key="submit-button"
-              type="submit"
-              variant="primary"
-              size="small"
-              isLoading={isLoading}
-              data-testid="product-create-form-publish-button"
-            >
-              {t("actions.publish")}
-            </Button>
-          ) : (
-            <Button
-              key="next-button"
               type="button"
-              variant="primary"
-              size="small"
-              onClick={() => onNext()}
-              data-testid="product-create-form-continue-button"
+              onClick={handleSaveAsDraft}
+              isLoading={isLoading}
+              className="whitespace-nowrap"
+              data-testid="product-create-form-save-draft-button"
             >
-              {t("actions.continue")}
+              {t("actions.saveAsDraft")}
             </Button>
-          )}
-        </div>
-      )}
-    >
-      {hasCustomChildren ? children : defaultTabs}
-    </TabbedForm>
+            {isLastTab ? (
+              <Button
+                data-name="publish-button"
+                key="submit-button"
+                type="submit"
+                variant="primary"
+                size="small"
+                isLoading={isLoading}
+                data-testid="product-create-form-publish-button"
+              >
+                {t("actions.publish")}
+              </Button>
+            ) : (
+              <Button
+                key="next-button"
+                type="button"
+                variant="primary"
+                size="small"
+                onClick={() => onNext()}
+                disabled={isCheckingMedia}
+                data-testid="product-create-form-continue-button"
+              >
+                {t("actions.continue")}
+              </Button>
+            )}
+          </div>
+        )}
+      >
+        {hasCustomChildren ? children : defaultTabs}
+      </TabbedForm>
+    </ProductMediaValidationContext.Provider>
   )
 }

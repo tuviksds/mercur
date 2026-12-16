@@ -14,6 +14,7 @@ export interface FileUploadProps {
   multiple?: boolean;
   hint?: string;
   hasError?: boolean;
+  disabled?: boolean;
   formats: string[];
   onUploaded: (files: FileType[]) => void;
   onRemove?: () => void;
@@ -27,6 +28,7 @@ export const FileUpload = ({
   hint,
   multiple = true,
   hasError,
+  disabled = false,
   formats,
   onUploaded,
   onRemove,
@@ -69,7 +71,7 @@ export const FileUpload = ({
   };
 
   const handleUploaded = (files: FileList | null) => {
-    if (!files) {
+    if (disabled || !files) {
       return;
     }
 
@@ -98,7 +100,8 @@ export const FileUpload = ({
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    handleUploaded(event.target.files);
+    handleUploaded(event.currentTarget.files);
+    event.currentTarget.value = "";
   };
 
   const showFileRow = !multiple && uploadedImage;
@@ -143,6 +146,7 @@ export const FileUpload = ({
           hidden
           aria-label="File upload"
           ref={inputRef}
+          disabled={disabled}
           onChange={handleFileChange}
           type="file"
           accept={formats.join(",")}
@@ -156,6 +160,7 @@ export const FileUpload = ({
     <div>
       <button
         ref={dropZoneRef}
+        disabled={disabled}
         type="button"
         onClick={handleOpenFileSelector}
         onDrop={handleDrop}
@@ -165,7 +170,7 @@ export const FileUpload = ({
         className={clx(
           "bg-ui-bg-component border-ui-border-strong transition-fg group flex w-full flex-col items-center gap-y-2 rounded-lg border border-dashed p-8",
           "hover:border-ui-border-interactive focus:border-ui-border-interactive",
-          "focus:shadow-borders-focus outline-none focus:border-solid",
+          "focus:shadow-borders-focus outline-hidden focus:border-solid",
           {
             "!border-ui-border-error": hasError,
             "!border-ui-border-interactive": isDragOver,
@@ -190,6 +195,7 @@ export const FileUpload = ({
         hidden
         aria-label="File upload"
         ref={inputRef}
+        disabled={disabled}
         onChange={handleFileChange}
         type="file"
         accept={formats.join(",")}

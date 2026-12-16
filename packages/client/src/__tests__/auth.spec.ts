@@ -121,10 +121,12 @@ describe("createClient auth", () => {
         expect(adminTokenStore.get()).toBe("kept");
     });
 
+    type StoreClient = { vendor: { stores: { query(): Promise<{ stores: unknown[] }> } } };
+
     it("сообщает об успешном ответе, сохраняя результат запроса", async () => {
         vi.stubGlobal("fetch", fetchMock.mockResolvedValue(json(200, { stores: [] })));
         const onResponse = vi.fn();
-        const client = createClient({ baseUrl: "http://api.test", onResponse }) as any;
+        const client: StoreClient = createClient({ baseUrl: "http://api.test", onResponse });
 
         await expect(client.vendor.stores.query()).resolves.toEqual({ stores: [] });
         expect(onResponse).toHaveBeenCalledOnce();
@@ -136,7 +138,7 @@ describe("createClient auth", () => {
         const store = createTokenStore("vendor", memory());
         store.set("token");
         const onResponse = vi.fn();
-        const client = createClient({ baseUrl: "http://api.test", auth: store, onResponse }) as any;
+        const client: StoreClient = createClient({ baseUrl: "http://api.test", auth: store, onResponse });
 
         await expect(client.vendor.stores.query()).rejects.toMatchObject({ status, message: "Refused" });
         expect(onResponse).toHaveBeenCalledOnce();
