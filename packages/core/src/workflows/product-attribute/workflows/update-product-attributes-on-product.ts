@@ -17,6 +17,7 @@ import {
   useQueryGraphStep,
 } from "@medusajs/medusa/core-flows"
 import {
+  AttributeScope,
   AttributeType,
   CreateProductAttributeValueDTO,
   MercurModules,
@@ -29,6 +30,8 @@ import {
   detachProductOptionValuesFromProductStep,
   SCALAR_VALUE_TYPES,
   updateProductAttributeValuesStep,
+  validateProductAttributesScopeStep,
+  validateProductAttributeValueRefsStep,
   validateProductAttributeValuesStep,
 } from "../steps"
 import { createProductAttributeValuesWorkflow } from "./create-product-attribute-values"
@@ -62,6 +65,7 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
         "id",
         "name",
         "type",
+        "scope",
         "is_variant_axis",
         "product_id",
         "product_option_id",
@@ -71,6 +75,21 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
         "values.product_option_value_id",
       ],
     }).config({ name: "upd-pa-attributes" })
+
+    validateProductAttributesScopeStep(
+      transform({ attributesQuery }, ({ attributesQuery }) => {
+        const attributes = (attributesQuery.data ?? []) as ProductAttributeDTO[]
+        return {
+          expected: AttributeScope.PRODUCT,
+          requested_ids: attributes.map((a) => a.id),
+          attributes: attributes.map((a) => ({
+            id: a.id,
+            name: a.name,
+            scope: a.scope,
+          })),
+        }
+      }),
+    )
 
     validateProductAttributeValuesStep(
       transform({ input, attributesQuery }, ({ input, attributesQuery }) => {
@@ -144,6 +163,39 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
           }
         })
       },
+    )
+
+    validateProductAttributeValueRefsStep(
+      transform(
+        { input, attributesQuery, resolvedUpdate },
+        ({ input, attributesQuery, resolvedUpdate }) => {
+          const attrsById = new Map(
+            ((attributesQuery.data ?? []) as ProductAttributeDTO[]).map(
+              (a) => [a.id, a],
+            ),
+          )
+          return resolvedUpdate.flatMap((ref) => {
+            const attr = attrsById.get(ref.id)
+            return attr
+              ? [
+                  {
+                    product_id: input.product_id,
+                    attribute: {
+                      id: attr.id,
+                      name: attr.name,
+                      type: attr.type,
+                      product_id: attr.product_id,
+                      value_ids: (attr.values ?? []).map((v) => v.id),
+                    },
+                    value_ids: (ref.add ?? []).filter(
+                      (a): a is string => typeof a === "string",
+                    ),
+                  },
+                ]
+              : []
+          })
+        },
+      ),
     )
 
     // The formatter reads the selected axis subset from the pivot (native
@@ -424,15 +476,6 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
       ({ exclusivePlan }) => ({ ids: exclusivePlan.removeIds }),
     )
 
-    when(
-      { exclusivePlan },
-      ({ exclusivePlan }) => exclusivePlan.shouldRemove,
-    ).then(() =>
-      deleteProductAttributeValuesWorkflow.runAsStep({
-        input: removeValueInput,
-      }),
-    )
-
     const exclusiveDismissLinks = transform(
       { input, exclusivePlan },
       ({ input, exclusivePlan }) =>
@@ -450,6 +493,15 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
     ).then(() =>
       dismissRemoteLinkStep(exclusiveDismissLinks).config({
         name: "upd-pa-exclusive-dismiss-links",
+      }),
+    )
+
+    when(
+      { exclusivePlan },
+      ({ exclusivePlan }) => exclusivePlan.shouldRemove,
+    ).then(() =>
+      deleteProductAttributeValuesWorkflow.runAsStep({
+        input: removeValueInput,
       }),
     )
 
@@ -513,8 +565,8 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
     )
 
     const renamePlan = transform(
-      { attributesQuery, resolvedUpdate },
-      ({ attributesQuery, resolvedUpdate }) => {
+      { input, attributesQuery, resolvedUpdate },
+      ({ input, attributesQuery, resolvedUpdate }) => {
         const attrsById = new Map(
           ((attributesQuery.data ?? []) as ProductAttributeDTO[]).map((a) => [
             a.id,
@@ -526,7 +578,8 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
           return (
             ref.title !== undefined &&
             ref.title.trim().length > 0 &&
-            !!attr?.product_id
+            !!attr?.product_id &&
+            attr.product_id === input.product_id
           )
         })
         const target = renames.length === 1 ? renames[0] : undefined

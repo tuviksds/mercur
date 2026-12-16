@@ -7,8 +7,8 @@ import { OrderDTO } from "@medusajs/framework/types"
 import { HttpTypes } from "@mercurjs/types"
 
 import {
-  normalizeOrderPaymentCollections,
-  withCartPaymentCollectionFields,
+  normalizeVendorOrderPayments,
+  withVendorOrderPaymentFields,
 } from "./helpers"
 
 export const GET = async (
@@ -26,7 +26,7 @@ export const GET = async (
   const workflow = getOrdersListWorkflow(req.scope)
   const { result } = await workflow.run({
     input: {
-      fields: withCartPaymentCollectionFields(req.queryConfig.fields),
+      fields: withVendorOrderPaymentFields(req.queryConfig.fields),
       variables,
     },
   })
@@ -36,7 +36,7 @@ export const GET = async (
     metadata: any
   }
 
-  rows.forEach((order) => normalizeOrderPaymentCollections(order as never))
+  rows.forEach((order) => normalizeVendorOrderPayments(order as never))
 
   res.json({
     orders: rows as unknown as HttpTypes.VendorOrderListResponse["orders"],

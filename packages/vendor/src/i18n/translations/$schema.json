@@ -3528,6 +3528,38 @@
               "properties": {},
               "required": [],
               "additionalProperties": false
+            },
+            "attributes": {
+              "type": "object",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "editHint": {
+                  "type": "string"
+                },
+                "addSuccessToast": {
+                  "type": "string"
+                },
+                "updateSuccessToast": {
+                  "type": "string"
+                },
+                "deleteSuccessToast": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "description",
+                "editHint",
+                "addSuccessToast",
+                "updateSuccessToast",
+                "deleteSuccessToast"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -3538,7 +3570,8 @@
             "tableItemAvailable",
             "tableItem_one",
             "tableItem_other",
-            "inventory"
+            "inventory",
+            "attributes"
           ],
           "additionalProperties": false
         },
@@ -7159,6 +7192,32 @@
                 "description"
               ],
               "additionalProperties": false
+            },
+            "confirmTitle": {
+              "type": "string"
+            },
+            "emptyItemsError": {
+              "type": "string"
+            },
+            "emptyState": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "inboundDescription": {
+                  "type": "string"
+                },
+                "outboundDescription": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "inboundDescription",
+                "outboundDescription"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -7177,7 +7236,10 @@
             "cancel",
             "tooltips",
             "toast",
-            "panel"
+            "panel",
+            "confirmTitle",
+            "emptyItemsError",
+            "emptyState"
           ],
           "additionalProperties": false
         },
@@ -7222,6 +7284,25 @@
             },
             "carryOverPromotionTooltip": {
               "type": "string"
+            },
+            "emptyOutboundItemsError": {
+              "type": "string"
+            },
+            "emptyState": {
+              "type": "object",
+              "properties": {
+                "inboundDescription": {
+                  "type": "string"
+                },
+                "outboundDescription": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "inboundDescription",
+                "outboundDescription"
+              ],
+              "additionalProperties": false
             },
             "activeChangeError": {
               "type": "string"
@@ -7323,6 +7404,8 @@
             "carryOverPromotionHint",
             "carryOverPromotionTooltip",
             "activeChangeError",
+            "emptyOutboundItemsError",
+            "emptyState",
             "actions",
             "cancel",
             "tooltips",
@@ -7566,6 +7649,9 @@
                 },
                 "noLocation": {
                   "type": "string"
+                },
+                "noInventoryLevelAtLocation": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -7573,7 +7659,8 @@
                 "wrongQuantity_other",
                 "noItems",
                 "noShippingOption",
-                "noLocation"
+                "noLocation",
+                "noInventoryLevelAtLocation"
               ],
               "additionalProperties": false
             },
@@ -17602,6 +17689,12 @@
             },
             "filterable": {
               "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "scopeHint": {
+              "type": "string"
             }
           },
           "required": [
@@ -17611,7 +17704,9 @@
             "type",
             "values",
             "variantAxis",
-            "filterable"
+            "filterable",
+            "scope",
+            "scopeHint"
           ],
           "additionalProperties": false
         },
@@ -17642,11 +17737,45 @@
             "text_area"
           ],
           "additionalProperties": false
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "product": {
+              "type": "string"
+            },
+            "variant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "product",
+            "variant"
+          ],
+          "additionalProperties": false
+        },
+        "scopeDescription": {
+          "type": "object",
+          "properties": {
+            "product": {
+              "type": "string"
+            },
+            "variant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "product",
+            "variant"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
         "fields",
-        "type"
+        "type",
+        "scope",
+        "scopeDescription"
       ],
       "additionalProperties": false
     },
