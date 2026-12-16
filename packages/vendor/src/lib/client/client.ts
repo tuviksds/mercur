@@ -73,7 +73,6 @@ export const fetchQuery = async (
   )
 
   if (!response.ok) {
-    const errorData = await response.json()
     const useDefault = notifyResponse({ path: new URL(response.url).pathname, method, status: response.status })
 
     if (response.status === 401) {
@@ -84,9 +83,9 @@ export const fetchQuery = async (
       }
     }
 
-    const error = new Error(errorData.message || 'Server error')
-      ; (error as Error & { status: number }).status = response.status
-    throw error
+    const errorData = await response.json().catch(() => null)
+    const message = errorData?.message || response.statusText || 'Server error'
+    throw Object.assign(new Error(message), { status: response.status })
   }
 
   const data = await response.json()

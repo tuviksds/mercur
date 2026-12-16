@@ -23,6 +23,8 @@ type EditProductFormProps = {
   product: ExtendedAdminProduct;
 };
 
+const BUILT_IN_FIELD_IDS = ["handle"];
+
 const EditProductSchema = zod.object({
   title: zod.string().trim().min(1),
   subtitle: zod.string().optional(),
@@ -44,6 +46,7 @@ export const EditProductForm = ({ product }: EditProductFormProps) => {
     model: "product",
     zone: "edit",
     data: product,
+    builtInFieldIds: BUILT_IN_FIELD_IDS,
     defaultValues: {
       title: product.title,
       subtitle: product.subtitle || "",
@@ -247,6 +250,7 @@ export const EditProductForm = ({ product }: EditProductFormProps) => {
               zone="edit"
               control={form.control}
               data={product}
+              builtInFieldIds={BUILT_IN_FIELD_IDS}
             />
           </div>
         </RouteDrawer.Body>
