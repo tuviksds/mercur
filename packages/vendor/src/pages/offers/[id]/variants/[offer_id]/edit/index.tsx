@@ -5,7 +5,11 @@ import { useTranslation } from "react-i18next"
 import { useParams } from "react-router-dom"
 import { z } from "zod"
 
-import { useLinkQuery } from "@mercurjs/dashboard-shared"
+import {
+  ExtendableFormField,
+  useExtension,
+  useLinkQuery,
+} from "@mercurjs/dashboard-shared"
 
 import { Form } from "../../../../../../components/common/form"
 import { RouteDrawer, useRouteModal } from "../../../../../../components/modals"
@@ -44,6 +48,17 @@ const EditOfferVariantForm = ({ offer }: { offer: OfferDetail }) => {
     control: form.control,
     name: "manage_inventory",
   })
+  const extension = useExtension()
+  const isFieldHidden = (id: string) => {
+    const { overridden, field } = extension.getFormFieldOverride(
+      "offer",
+      "edit-variant",
+      id,
+    )
+    return overridden && (!field || field.hidden === true)
+  }
+  const manageInventoryHidden = isFieldHidden("manage_inventory")
+  const allowBackorderHidden = isFieldHidden("allow_backorder")
 
   const handleSubmit = form.handleSubmit(async (values) => {
     // SKU is optional: leave the offer's SKU untouched when the field is blank
@@ -57,10 +72,12 @@ const EditOfferVariantForm = ({ offer }: { offer: OfferDetail }) => {
       {
         ...(sku ? { sku } : {}),
         ...(conditionChanged ? { condition_id: values.condition_id } : {}),
-        manage_inventory: values.manage_inventory,
-        allow_backorder: values.manage_inventory
-          ? values.allow_backorder
-          : false,
+        ...(!manageInventoryHidden && {
+          manage_inventory: values.manage_inventory,
+        }),
+        ...(!allowBackorderHidden && {
+          allow_backorder: values.manage_inventory && values.allow_backorder,
+        }),
       },
       {
         onSuccess: () => {
@@ -122,67 +139,83 @@ const EditOfferVariantForm = ({ offer }: { offer: OfferDetail }) => {
             )}
           />
 
-          <Form.Field
+          <ExtendableFormField
+            model="offer"
+            zone="edit-variant"
+            id="manage_inventory"
             control={form.control}
-            name="manage_inventory"
-            render={({ field: { value, onChange, ...field } }) => (
-              <Form.Item>
-                <div className="flex items-start gap-x-3">
-                  <Form.Control>
-                    <Switch
-                      className="rtl:rotate-180 shrink-0"
-                      dir="ltr"
-                      {...field}
-                      checked={value}
-                      onCheckedChange={(checked) => {
-                        if (!checked) {
-                          form.setValue("allow_backorder", false)
-                        }
-                        onChange(checked)
-                      }}
-                    />
-                  </Form.Control>
-                  <div className="flex min-w-0 flex-col">
-                    <Form.Label>{t("offers.fields.manageInventory")}</Form.Label>
-                    <Form.Hint>
-                      {t("offers.variant.inventory.manageInventoryHint")}
-                    </Form.Hint>
+            data={offer}
+          >
+            <Form.Field
+              control={form.control}
+              name="manage_inventory"
+              render={({ field: { value, onChange, ...field } }) => (
+                <Form.Item>
+                  <div className="flex items-start gap-x-3">
+                    <Form.Control>
+                      <Switch
+                        className="rtl:rotate-180 shrink-0"
+                        dir="ltr"
+                        {...field}
+                        checked={value}
+                        onCheckedChange={(checked) => {
+                          if (!checked && !allowBackorderHidden) {
+                            form.setValue("allow_backorder", false)
+                          }
+                          onChange(checked)
+                        }}
+                      />
+                    </Form.Control>
+                    <div className="flex min-w-0 flex-col">
+                      <Form.Label>{t("offers.fields.manageInventory")}</Form.Label>
+                      <Form.Hint>
+                        {t("offers.variant.inventory.manageInventoryHint")}
+                      </Form.Hint>
+                    </div>
                   </div>
-                </div>
-                <Form.ErrorMessage />
-              </Form.Item>
-            )}
-          />
+                  <Form.ErrorMessage />
+                </Form.Item>
+              )}
+            />
+          </ExtendableFormField>
 
-          <Form.Field
+          <ExtendableFormField
+            model="offer"
+            zone="edit-variant"
+            id="allow_backorder"
             control={form.control}
-            name="allow_backorder"
-            render={({ field: { value, onChange, ...field } }) => (
-              <Form.Item>
-                <div className="flex items-start gap-x-3">
-                  <Form.Control>
-                    <Switch
-                      className="rtl:rotate-180 shrink-0"
-                      dir="ltr"
-                      {...field}
-                      checked={value}
-                      onCheckedChange={onChange}
-                      disabled={!manageInventory}
-                    />
-                  </Form.Control>
-                  <div className="flex min-w-0 flex-col">
-                    <Form.Label>
-                      {t("offers.fields.allowBackorders")}
-                    </Form.Label>
-                    <Form.Hint>
-                      {t("offers.variant.inventory.allowBackordersHint")}
-                    </Form.Hint>
+            data={offer}
+          >
+            <Form.Field
+              control={form.control}
+              name="allow_backorder"
+              render={({ field: { value, onChange, ...field } }) => (
+                <Form.Item>
+                  <div className="flex items-start gap-x-3">
+                    <Form.Control>
+                      <Switch
+                        className="rtl:rotate-180 shrink-0"
+                        dir="ltr"
+                        {...field}
+                        checked={value}
+                        onCheckedChange={onChange}
+                        disabled={!manageInventory}
+                      />
+                    </Form.Control>
+                    <div className="flex min-w-0 flex-col">
+                      <Form.Label>
+                        {t("offers.fields.allowBackorders")}
+                      </Form.Label>
+                      <Form.Hint>
+                        {t("offers.variant.inventory.allowBackordersHint")}
+                      </Form.Hint>
+                    </div>
                   </div>
-                </div>
-                <Form.ErrorMessage />
-              </Form.Item>
-            )}
-          />
+                  <Form.ErrorMessage />
+                </Form.Item>
+              )}
+            />
+          </ExtendableFormField>
         </RouteDrawer.Body>
         <RouteDrawer.Footer>
           <div className="flex items-center gap-x-2">

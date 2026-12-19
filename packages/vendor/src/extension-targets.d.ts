@@ -385,9 +385,9 @@ declare module "@mercurjs/dashboard-sdk" {
       listColumnIds: never
     }
     "offer": {
-      formZones: "create" | "edit" | "edit-price" | "edit-stock" | "inventory-batch" | "pricing"
+      formZones: "create" | "edit" | "edit-price" | "edit-stock" | "edit-variant" | "inventory-batch" | "pricing"
       formTabs: { "create": "catalogue" | "stockLevelsAndPrices" }
-      formFieldIds: "condition" | "leadtime_to_ship" | "shipping_profile" | "shipping_profile_id" | "sku" | "title"
+      formFieldIds: "allow_backorder" | "condition" | "leadtime_to_ship" | "manage_inventory" | "shipping_profile" | "shipping_profile_id" | "sku" | "title"
       displayZones: "associated-product" | "general" | "inventory" | "prices" | "shipping" | "variant-general" | "variants"
       displayFieldIds: "description" | "discountable" | "handle" | "status" | "subtitle" | "title"
       listZones: "create-catalogue" | "inventory" | "list" | "variants"
