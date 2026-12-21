@@ -20,7 +20,9 @@ export interface MercurConfig {
     /** Path to the MedusaJS config file, resolved relative to the project root. */
     medusaConfigPath: string
     /**
-     * Backend URL for API requests.
+     * Backend URL for API requests. Set to `"same-origin"` to use the
+     * origin of the dashboard page in the browser, allowing one build to
+     * be served from different origins with an API on each of them.
      * @default "http://localhost:9000"
      */
     backendUrl?: string
@@ -37,6 +39,14 @@ export interface MercurConfig {
      * production.
      */
     vendorUrl?: string
+    /**
+     * Root-relative endpoint on the admin dashboard origin that returns
+     * `{ vendorUrl: "https://vendors.example.com/seller" }` at runtime.
+     * The admin dashboard reads it when copying an invitation link. The
+     * returned vendor URL may have a path and must use HTTPS without
+     * credentials, query parameters or a fragment. Exclusive with `vendorUrl`.
+     */
+    vendorUrlEndpoint?: string
     /** Dashboard display name. */
     name?: string
     /** Path to a logo asset for the dashboard. */

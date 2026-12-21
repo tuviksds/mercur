@@ -580,6 +580,9 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
     return {
         name: "@mercurjs/dashboard-sdk",
         async config(viteConfig) {
+            if (pluginConfig.vendorUrl && pluginConfig.vendorUrlEndpoint) {
+                throw new Error("Configure either vendorUrl or vendorUrlEndpoint");
+            }
             root = viteConfig.root || process.cwd();
             const isDevelopment =
                 (viteConfig.mode || process.env.NODE_ENV || "development") !==
@@ -643,7 +646,9 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
             return {
                 base: config.base,
                 define: {
-                    __BACKEND_URL__: JSON.stringify(config.backendUrl),
+                    __BACKEND_URL__: config.backendUrl === "same-origin"
+                        ? "window.location.origin"
+                        : JSON.stringify(config.backendUrl),
                     __BASE__: JSON.stringify(config.base || "/"),
                     __VENDOR_URL__: JSON.stringify(vendorAppUrl || ""),
                 },

@@ -77,6 +77,9 @@ export function loadVirtualModule({
 }
 
 function loadConfigModule(mercurConfig: BuiltMercurConfig): string {
+    if (mercurConfig.backendUrl === "same-origin") {
+        return `export default { ...${JSON.stringify(mercurConfig)}, backendUrl: __BACKEND_URL__ }`
+    }
     return `export default ${JSON.stringify(mercurConfig)}`
 }
 

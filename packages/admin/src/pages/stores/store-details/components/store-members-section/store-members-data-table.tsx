@@ -1,5 +1,6 @@
 import { useCan } from "@mercurjs/dashboard-shared";
 import { useMemo } from "react";
+import config from "virtual:mercur/config";
 
 import { ArrowPath, Link as LinkIcon, Trash, User } from "@medusajs/icons";
 import { Badge, toast } from "@medusajs/ui";
@@ -19,6 +20,7 @@ import {
 } from "../../../../../hooks/api/sellers";
 import { useMemberTableQuery } from "../../../../../hooks/table/query";
 import { useDataTable } from "../../../../../hooks/use-data-table";
+import { buildVendorInviteUrl } from "../../../../../utils/vendor-invite-url";
 import { MemberInviteDTO, SellerMemberDTO, SellerRole } from "@mercurjs/types";
 
 const PAGE_SIZE = 20;
@@ -57,28 +59,6 @@ type UserRow = MemberRow | InviteRow;
 
 type StoreMembersDataTableProps = {
   sellerId: string;
-};
-
-const trimTrailingSlashes = (value: string) => {
-  let end = value.length;
-
-  while (end > 0 && value.charCodeAt(end - 1) === 47) {
-    end -= 1;
-  }
-
-  return end === value.length ? value : value.slice(0, end);
-};
-
-const buildVendorInviteUrl = (token: string) => {
-  const vendorBase = trimTrailingSlashes(__VENDOR_URL__ || "/seller");
-  const url = new URL(
-    `${vendorBase}/invite`,
-    typeof window === "undefined" ? "http://localhost" : window.location.origin,
-  );
-
-  url.searchParams.set("token", token);
-
-  return url.toString();
 };
 
 export const StoreMembersDataTable = ({
@@ -297,20 +277,30 @@ const InviteActions = ({
 
   const handleCopyLink = async () => {
     try {
-      let token: string | null = invite.token ?? null;
-      if (!token) {
+      const invitationUrl = (token?: string | null) => {
+        if (!token) throw new Error(t("stores.members.invite.noVendorUrl"));
+        return buildVendorInviteUrl(token, {
+          origin: window.location.origin,
+          vendorUrl: __VENDOR_URL__,
+          vendorUrlEndpoint: config.vendorUrlEndpoint,
+        });
+      };
+      const getInviteUrl = async () => {
         const response = (await resend({ invite_id: invite.id })) as {
           member_invite?: { token?: string | null };
         };
-        token = response?.member_invite?.token ?? null;
-      }
+        return invitationUrl(response?.member_invite?.token);
+      };
 
-      if (!token) {
-        toast.error(t("stores.members.invite.noVendorUrl"));
-        return;
+      const inviteUrl = invite.token ? invitationUrl(invite.token) : getInviteUrl();
+      if (typeof inviteUrl === "string") {
+        await navigator.clipboard.writeText(inviteUrl);
+      } else {
+        // Start the clipboard write during the click, before the network request finishes.
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain": inviteUrl.then((url) => new Blob([url], { type: "text/plain" })),
+        })]);
       }
-
-      await navigator.clipboard.writeText(buildVendorInviteUrl(token));
       toast.success(t("stores.members.invite.linkCopied"));
     } catch (e) {
       toast.error((e as Error).message);
