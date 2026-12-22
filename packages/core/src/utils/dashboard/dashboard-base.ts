@@ -114,7 +114,7 @@ export abstract class DashboardBase {
         staticServer.use((_req, res) => {
             const indexPath = path.join(buildDir, "index.html")
             if (fs.existsSync(indexPath)) {
-                res.sendFile(path.resolve(indexPath))
+                res.sendFile("index.html", { root: path.resolve(buildDir) })
             } else {
                 this.sendDefaultPage_(res)
             }
