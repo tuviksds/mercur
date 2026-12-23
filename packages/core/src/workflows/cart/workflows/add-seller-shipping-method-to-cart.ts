@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { CartWorkflowEvents, MedusaError, PromotionActions, PromotionStatus } from "@medusajs/framework/utils"
 import {
     createHook,
@@ -30,8 +31,14 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
     (
         input: WorkflowData<AddShippingMethodToCartWorkflowInput & AdditionalData>
     ) => {
-        acquireLockStep({
+        const lock = transform({ input }, ({ input }) => ({
             key: input.cart_id,
+            ownerId: `add-seller-shipping-method-to-cart:${randomUUID()}`,
+        }))
+
+        acquireLockStep({
+            key: lock.key,
+            ownerId: lock.ownerId,
             timeout: 2,
             ttl: 10,
         })
@@ -123,9 +130,13 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
             {
                 input,
                 shippingOptions,
+                allShippingOptions,
                 validatedMethodData,
             },
             (data) => {
+                const sellerOfOption = new Map(
+                    data.allShippingOptions.data.map((so) => [so.id, so.seller?.id])
+                )
                 const options = (data.input.options ?? []).map((option) => {
                     const shippingOption = data.shippingOptions.find(
                         (so) => so.id === option.id
@@ -151,6 +162,7 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
                         data: methodData?.[option.id] ?? {},
                         name: shippingOption.name,
                         cart_id: data.input.cart_id,
+                        metadata: { seller_id: sellerOfOption.get(shippingOption.id) ?? null },
                     }
                 })
 
@@ -249,7 +261,8 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
                 data: { id: input.cart_id },
             }),
             releaseLockStep({
-                key: cart.id,
+                key: lock.key,
+                ownerId: lock.ownerId,
             })
         )
 

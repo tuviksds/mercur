@@ -3082,9 +3082,11 @@
     "inviteUser": "Invite User",
     "inviteUserHint": "Invite a new user to your store.",
     "sendInvite": "Send invite",
+    "inviteSentToast": "Invite sent to {{email}}",
     "pendingInvites": "Pending Invites",
     "deleteInviteWarning": "You are about to delete the invite for {{email}}. This action cannot be undone.",
     "resendInvite": "Resend invite",
+    "inviteResentToast": "Invite resent to {{email}}",
     "copyInviteLink": "Copy invite link",
     "expiredOnDate": "Expired on {{date}}",
     "validFromUntil": "Valid from <0>{{from}}</0> - <1>{{until}}</1>",
@@ -4506,6 +4508,8 @@
       "taxIncludedHint": "If checked, commission is calculated on the total including tax. If unchecked, tax is excluded and goes entirely to the store.",
       "shippingIncluded": "Shipping included",
       "shippingIncludedHint": "If checked, commission is calculated on the total including shipping. If unchecked, shipping fees go entirely to the store.",
+      "afterDiscounts": "Apply after discounts",
+      "afterDiscountsHint": "If checked, commission is calculated on the amount after discounts. If unchecked, it is calculated on the amount before discounts.",
       "type": {
         "label": "Type",
         "percentage": "Percentage",
@@ -4536,6 +4540,9 @@
       "shipping": "Shipping",
       "included": "Included in commission",
       "notIncluded": "Not included in commission",
+      "base": "Commission base",
+      "afterDiscounts": "After discounts",
+      "beforeDiscounts": "Before discounts",
       "edit": {
         "header": "Edit Global Commission",
         "successToast": "Global commission was successfully updated."
