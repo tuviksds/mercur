@@ -12492,7 +12492,10 @@
             "header": {
               "type": "string"
             },
-            "empty": {
+            "noRecordsTitle": {
+              "type": "string"
+            },
+            "noRecordsMessage": {
               "type": "string"
             },
             "enabled": {
@@ -12639,7 +12642,8 @@
           },
           "required": [
             "header",
-            "empty",
+            "noRecordsTitle",
+            "noRecordsMessage",
             "enabled",
             "notEnabled",
             "linkReady",
@@ -12844,6 +12848,9 @@
         "sendInvite": {
           "type": "string"
         },
+        "inviteSentToast": {
+          "type": "string"
+        },
         "selectRole": {
           "type": "string"
         },
@@ -13011,6 +13018,7 @@
         "inviteUser",
         "inviteUserHint",
         "sendInvite",
+        "inviteSentToast",
         "selectRole",
         "pendingInvites",
         "deleteInviteWarning",

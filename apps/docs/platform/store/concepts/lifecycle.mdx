@@ -44,16 +44,30 @@ Any other starting status fails with a `NOT_ALLOWED` error and changes nothing.
 
 Termination isn’t final: `unterminateSellerWorkflow` brings a store back as `suspended`, and you then unsuspend it to reopen. Use suspension to reject a pending application: it stamps `rejected_at` and keeps the reason in `status_reason`.
 
+## Vendor API access
+
+The status also decides what a store’s members can do in the Vendor API. `ensureSellerMiddleware` runs on every authenticated `/vendor/*` route, including the routes your plugins add, and checks the store named by the `x-seller-id` header or the session:
+
+| Status | Vendor API |
+| --- | --- |
+| `pending_approval` | Full access |
+| `open` | Full access |
+| `suspended` | Refused with `403`, except `GET /vendor/sellers/me` |
+| `terminated` | Refused with `403`, except `GET /vendor/sellers/me` |
+
+A pending store gets the whole Vendor API by design, so its team can set up the catalog, shipping, and payout account before the operator approves it. `GET /vendor/sellers/me` stays open for suspended and terminated stores so the vendor panel can show the reason.
+
+<Warning>
+  When seller registration is open, anyone who signs up gets a `pending_approval` store, and with it every vendor route. Permissions don’t close that gap: a role doesn’t depend on the store’s status. If a route must only serve approved stores, check for `open` in the route’s middleware. See [Require an approved store](/resources/best-practices/api-routes#require-an-approved-store).
+</Warning>
+
 ## Scheduled closures
 
 A scheduled closure takes a store offline for a window without changing its status. Set `closed_from` and `closed_to`, and optionally a `closure_note` for the reason. Both the operator and the store’s own members can set these fields.
 
-The Store API filter shows a store only when both bounds allow it:
+The Store API hides a store while now falls inside the window: at least one bound is set, `closed_from` is `null` or not later than now, and `closed_to` is `null` or later than now. A missing bound leaves that side of the window open.
 
-- **`closed_from`**: `null`, or later than now
-- **`closed_to`**: `null`, or earlier than now
-
-The store comes back once `closed_to` passes, with no job or workflow involved. Set the fields as the closure starts, for example from a scheduled job, because a future `closed_to` hides the store right away even when `closed_from` is also in the future.
+You can schedule a closure ahead of time: the store stays visible until `closed_from`, and comes back once `closed_to` passes, with no job or workflow involved.
 
 ```ts
 import { updateSellersWorkflow } from "@mercurjs/core/workflows"

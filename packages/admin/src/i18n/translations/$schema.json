@@ -12306,6 +12306,9 @@
         "sendInvite": {
           "type": "string"
         },
+        "inviteSentToast": {
+          "type": "string"
+        },
         "pendingInvites": {
           "type": "string"
         },
@@ -12313,6 +12316,9 @@
           "type": "string"
         },
         "resendInvite": {
+          "type": "string"
+        },
+        "inviteResentToast": {
           "type": "string"
         },
         "copyInviteLink": {
@@ -12428,9 +12434,11 @@
         "inviteUser",
         "inviteUserHint",
         "sendInvite",
+        "inviteSentToast",
         "pendingInvites",
         "deleteInviteWarning",
         "resendInvite",
+        "inviteResentToast",
         "copyInviteLink",
         "expiredOnDate",
         "validFromUntil",
@@ -16427,6 +16435,12 @@
             "shippingIncludedHint": {
               "type": "string"
             },
+            "afterDiscounts": {
+              "type": "string"
+            },
+            "afterDiscountsHint": {
+              "type": "string"
+            },
             "type": {
               "type": "object",
               "properties": {
@@ -16521,6 +16535,8 @@
             "taxIncludedHint",
             "shippingIncluded",
             "shippingIncludedHint",
+            "afterDiscounts",
+            "afterDiscountsHint",
             "type",
             "scopeType"
           ],
@@ -16553,6 +16569,15 @@
             "notIncluded": {
               "type": "string"
             },
+            "base": {
+              "type": "string"
+            },
+            "afterDiscounts": {
+              "type": "string"
+            },
+            "beforeDiscounts": {
+              "type": "string"
+            },
             "edit": {
               "type": "object",
               "properties": {
@@ -16579,6 +16604,9 @@
             "shipping",
             "included",
             "notIncluded",
+            "base",
+            "afterDiscounts",
+            "beforeDiscounts",
             "edit"
           ],
           "additionalProperties": false

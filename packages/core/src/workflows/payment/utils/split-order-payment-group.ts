@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import {
   BigNumberInput,
   LinkDefinition,
@@ -205,9 +207,24 @@ const getOrderCollection = (
       collection.metadata?.[CART_PAYMENT_COLLECTION_KEY] === cartCollectionId
   )
 
+/**
+ * The same order and cart collection always give the same ids, so two splits
+ * that both plan against an unsplit order conflict on the primary key instead
+ * of allocating the capture twice.
+ */
+const getSplitIds = (orderId: string, cartCollectionId: string) => {
+  const hash = createHash("sha256")
+    .update(`${cartCollectionId}:${orderId}`)
+    .digest("hex")
+    .slice(0, 32)
+
+  return { collection: `pay_col_${hash}`, payment: `pay_${hash}` }
+}
+
 export type CartPaymentSplitPlan = {
   /** Payment collections to create, one per order that has none yet. */
   collections: {
+    id: string
     order_id: string
     currency_code: string
     amount: BigNumberInput
@@ -218,6 +235,7 @@ export type CartPaymentSplitPlan = {
    * collection is created in the same run.
    */
   payments: {
+    id: string
     order_id: string
     payment_collection_id?: string
     provider_id: string
@@ -245,7 +263,10 @@ export type CartPaymentSplitPlan = {
     capture_id: string
     amount: BigNumberInput
   }[]
-  /** What was charged for orders canceled before the capture. */
+  /**
+   * What was charged for orders canceled before the capture, on the cart
+   * payment, and what canceled orders still hold, on their own payments.
+   */
   refunds: { payment_id: string; amount: BigNumberInput; note: string }[]
   /** Set when the cart collection still has to be flagged as split. */
   cart_payment_collection?: {
@@ -336,14 +357,32 @@ export const planCartPaymentSplit = (
       })
     }
 
+    // Medusa's cancel refunds what the order's payments held when it started,
+    // so a capture split onto the order while the cancel ran is never refunded
+    // by it.
+    if (isOrderCanceled(order) && payment) {
+      const refundable = MathBN.sub(recorded, sum(payment.refunds))
+
+      if (MathBN.gt(refundable, 0)) {
+        plan.refunds.push({
+          payment_id: payment.id,
+          amount: refundable,
+          note: "Share of an order canceled while its payment was split",
+        })
+      }
+    }
+
     // An order canceled before the capture is not paid: its part of the
     // charge stays unattributed and is refunded.
     if (isOrderCanceled(order) || !MathBN.gt(missing, 0)) {
       return
     }
 
+    const ids = getSplitIds(order.id, cartCollection.id)
+
     if (!collection) {
       plan.collections.push({
+        id: ids.collection,
         order_id: order.id,
         currency_code: cartPayment.currency_code,
         amount: shares[index],
@@ -353,6 +392,7 @@ export const planCartPaymentSplit = (
 
     if (!payment) {
       plan.payments.push({
+        id: ids.payment,
         order_id: order.id,
         payment_collection_id: collection?.id,
         provider_id: cartPayment.provider_id,

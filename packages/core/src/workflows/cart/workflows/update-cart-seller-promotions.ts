@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { PromotionActions } from "@medusajs/framework/utils"
 import {
     createHook,
@@ -9,6 +10,7 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, createLineItemAdjustmentsStep, createShippingMethodAdjustmentsStep, getActionsToComputeFromPromotionsStep, getPromotionCodesToApply, prepareAdjustmentsFromPromotionActionsStep, refreshPaymentCollectionForCartWorkflow, releaseLockStep, removeLineItemAdjustmentsStep, removeShippingMethodAdjustmentsStep, updateCartPromotionsStep, UpdateCartPromotionsWorkflowInput, useQueryGraphStep, validateCartStep } from "@medusajs/medusa/core-flows"
 import { cartFieldsForRefreshSteps } from "../utils"
+import { getSellerPromotionContextStep } from "../steps/get-seller-promotion-context"
 
 
 export const updateCartSellerPromotionsWorkflow = createWorkflow(
@@ -36,8 +38,14 @@ export const updateCartSellerPromotionsWorkflow = createWorkflow(
 
         validateCartStep({ cart })
 
-        acquireLockStep({
+        const lock = transform({ cart }, ({ cart }) => ({
             key: cart.id,
+            ownerId: `update-cart-seller-promotions:${randomUUID()}`,
+        }))
+
+        acquireLockStep({
+            key: lock.key,
+            ownerId: lock.ownerId,
             timeout: 2,
             ttl: 10,
         })
@@ -61,9 +69,12 @@ export const updateCartSellerPromotionsWorkflow = createWorkflow(
             action: action as PromotionActions,
         })
 
+        const sellerPromotionContext = getSellerPromotionContextStep({ cart })
+
         const actions = getActionsToComputeFromPromotionsStep({
             computeActionContext: cart,
             promotionCodesToApply,
+            additional_promotion_context: sellerPromotionContext,
         })
 
         const {
@@ -100,7 +111,8 @@ export const updateCartSellerPromotionsWorkflow = createWorkflow(
         })
 
         releaseLockStep({
-            key: cart.id,
+            key: lock.key,
+            ownerId: lock.ownerId,
         })
 
         return new WorkflowResponse(void 0, {

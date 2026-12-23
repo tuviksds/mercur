@@ -1,4 +1,5 @@
 import {
+  BigNumberInput,
   InferEntityType,
   ModulesSdkTypes,
 } from "@medusajs/framework/types"
@@ -105,6 +106,23 @@ export class SystemCommissionProvider implements ICommissionProvider {
   }
 
   /**
+   * The amount a percentage rate applies to. Under `apply_after_discounts`,
+   * a line without a `total` falls back to its subtotal.
+   */
+  private baseAmount(
+    rate: CommissionRateEntity,
+    line: CommissionCalculationItemLine | CommissionCalculationShippingLine
+  ): BigNumberInput {
+    const taxTotal = line.tax_total ?? 0
+
+    if (rate.apply_after_discounts && line.total !== undefined && line.total !== null) {
+      return rate.include_tax ? line.total : MathBN.sub(line.total, taxTotal)
+    }
+
+    return rate.include_tax ? MathBN.add(line.subtotal, taxTotal) : line.subtotal
+  }
+
+  /**
    * Resolve the commission amount + line `rate` for a base amount.
    * Percentage uses the scalar `value`; Fixed reads the per-currency
    * `values` (falling back to the legacy single `value`).
@@ -187,7 +205,32 @@ export class SystemCommissionProvider implements ICommissionProvider {
         this.rateMatchesItem(rate, item)
       )
 
+      const marketplaceDiscount = item.marketplace_discount_total ?? 0
+      const promotionCostData = item.marketplace_percentage_by_promotion
+        ? {
+            marketplace_discount_total:
+              MathBN.convert(marketplaceDiscount).toNumber(),
+            marketplace_percentage_by_promotion:
+              item.marketplace_percentage_by_promotion,
+          }
+        : null
+
       if (!candidates.length) {
+        if (MathBN.gt(marketplaceDiscount, 0)) {
+          commissionLines.push({
+            item_id: item.id,
+            shipping_method_id: null,
+            code: "marketplace_discount",
+            rate: 0,
+            amount: MathBN.convert(
+              MathBN.mult(marketplaceDiscount, -1)
+            ).toNumber(),
+            commission_rate_id: null,
+            provider_id: SystemCommissionProvider.identifier,
+            description: "Marketplace-funded discount",
+            data: promotionCostData,
+          })
+        }
         continue
       }
 
@@ -203,14 +246,9 @@ export class SystemCommissionProvider implements ICommissionProvider {
 
       const matchedRate = candidates[0]
 
-      let baseAmount = item.subtotal
-      if (matchedRate.include_tax && item.tax_total) {
-        baseAmount = MathBN.add(item.subtotal, item.tax_total)
-      }
-
       const { rate, amount } = this.computeCommission(
         matchedRate,
-        baseAmount,
+        this.baseAmount(matchedRate, item),
         currency_code
       )
 
@@ -219,9 +257,12 @@ export class SystemCommissionProvider implements ICommissionProvider {
         shipping_method_id: null,
         code: matchedRate.code,
         rate,
-        amount,
+        amount: MathBN.convert(
+          MathBN.sub(amount, marketplaceDiscount)
+        ).toNumber(),
         commission_rate_id: matchedRate.id,
         provider_id: SystemCommissionProvider.identifier,
+        data: promotionCostData,
       })
     }
 
@@ -230,17 +271,9 @@ export class SystemCommissionProvider implements ICommissionProvider {
     // of the items the method ships).
     if (defaultRate?.include_shipping) {
       for (const shippingMethod of shipping_methods as CommissionCalculationShippingLine[]) {
-        let baseAmount = shippingMethod.subtotal
-        if (defaultRate.include_tax && shippingMethod.tax_total) {
-          baseAmount = MathBN.add(
-            shippingMethod.subtotal,
-            shippingMethod.tax_total
-          )
-        }
-
         const { rate, amount } = this.computeCommission(
           defaultRate,
-          baseAmount,
+          this.baseAmount(defaultRate, shippingMethod),
           currency_code
         )
 
