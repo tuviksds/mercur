@@ -1,5 +1,5 @@
 import { Button, toast } from "@medusajs/ui";
-import { usePermissionGate } from "@mercurjs/dashboard-shared";
+import { ExtendableFormField, usePermissionGate } from "@mercurjs/dashboard-shared";
 import { ConditionalTooltip } from "@components/common/conditional-tooltip";
 import { MercurFeatureFlags } from "@mercurjs/types";
 import { useForm } from "react-hook-form";
@@ -93,7 +93,9 @@ export const ProductOrganizationForm = ({
       {
         type_id: data.type_id || null,
         collection_id: data.collection_id || null,
-        categories: data.category_id ? [{ id: data.category_id }] : [],
+        ...(form.getFieldState("category_id").isDirty && {
+          categories: data.category_id ? [{ id: data.category_id }] : [],
+        }),
         tags: data.tag_ids?.map((t) => ({ id: t })),
       } as any,
       {
@@ -126,29 +128,37 @@ export const ProductOrganizationForm = ({
             className="flex h-full flex-col gap-y-4"
             data-testid="product-organization-form-fields"
           >
-            <Form.Field
+            <ExtendableFormField
+              model="product"
+              zone="edit"
+              id="category_id"
               control={form.control}
-              name="category_id"
-              render={({ field }) => {
-                return (
-                  <Form.Item data-testid="product-organization-form-category-item">
-                    <Form.Label
-                      tooltip={t("products.fields.primaryCategory.tooltip")}
-                      data-testid="product-organization-form-category-label"
-                    >
-                      {t("fields.category")}
-                    </Form.Label>
-                    <Form.Control data-testid="product-organization-form-categories-control">
-                      <SingleCategoryCombobox
-                        {...field}
-                        data-testid="product-organization-form-categories-combobox"
-                      />
-                    </Form.Control>
-                    <Form.ErrorMessage data-testid="product-organization-form-categories-error" />
-                  </Form.Item>
-                );
-              }}
-            />
+              data={product}
+            >
+              <Form.Field
+                control={form.control}
+                name="category_id"
+                render={({ field }) => {
+                  return (
+                    <Form.Item data-testid="product-organization-form-category-item">
+                      <Form.Label
+                        tooltip={t("products.fields.primaryCategory.tooltip")}
+                        data-testid="product-organization-form-category-label"
+                      >
+                        {t("fields.category")}
+                      </Form.Label>
+                      <Form.Control data-testid="product-organization-form-categories-control">
+                        <SingleCategoryCombobox
+                          {...field}
+                          data-testid="product-organization-form-categories-combobox"
+                        />
+                      </Form.Control>
+                      <Form.ErrorMessage data-testid="product-organization-form-categories-error" />
+                    </Form.Item>
+                  );
+                }}
+              />
+            </ExtendableFormField>
             <Form.Field
               control={form.control}
               name="collection_id"

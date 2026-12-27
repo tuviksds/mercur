@@ -23,7 +23,7 @@ type EditProductFormProps = {
   product: ExtendedAdminProduct;
 };
 
-const BUILT_IN_FIELD_IDS = ["handle"];
+const BUILT_IN_FIELD_IDS = ["handle", "category_id"];
 
 const EditProductSchema = zod.object({
   title: zod.string().trim().min(1),
